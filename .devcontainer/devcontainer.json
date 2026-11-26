@@ -1,0 +1,25 @@
+{
+    "name": "dir2esse3 Development",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".."
+    },
+    "workspaceFolder": "/workspace",
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+    "containerEnv": {
+        "UV_PROJECT_ENVIRONMENT": "/opt/dir2esse3-venv"
+    },
+    "postCreateCommand": "uv sync --locked",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "charliermarsh.ruff"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/opt/dir2esse3-venv/bin/python"
+            }
+        }
+    }
+}

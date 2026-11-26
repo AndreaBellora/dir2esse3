@@ -1,0 +1,16 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Test and generated data
+data/
+*.xlsx
+*.xls
+
+# Logs
+*.log
+
+# Environment and secrets
+.env
