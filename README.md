@@ -13,7 +13,7 @@
 4. Eseguire il seguente comando, passando tutti i file separati da spazi (2 file nel comando di esempio):
     - In MacOS/Linux:
         ```bash
-        docker run --rm -v "${PWD}:/data" \
+        docker run --rm -v "$(pwd):/data" \
           ghcr.io/andreabellora/dir2esse3:0.2.1 \
           --moodle "/data/<file_risultato_1>" "/data/<file_risultato_2>" \
           --esse3 "/data/<file_esse3_1>" "/data/<file_esse3_2>"
