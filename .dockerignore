@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+*.py[cod]
+
+data/
+*.xlsx
+*.xls
+
+.devcontainer/
+.vscode/
+
+.env

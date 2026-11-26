@@ -1,0 +1,46 @@
+
+# --------------------------------------------------
+# Shared base
+# --------------------------------------------------
+FROM python:3.12-slim AS base
+
+WORKDIR /app
+
+# Install uv
+RUN pip install --no-cache-dir uv
+
+# Copy dependency metadata
+COPY pyproject.toml uv.lock README.md ./
+
+# Copy the application source
+COPY src ./src
+
+
+# --------------------------------------------------
+# Runtime image: for GHCR distribution
+# --------------------------------------------------
+FROM base AS runtime
+
+# Install only runtime dependencies
+RUN uv sync --locked --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Run the CLI directly
+ENTRYPOINT ["dir2esse3"]
+
+
+# --------------------------------------------------
+# Development image: for VS Code Dev Container
+# --------------------------------------------------
+FROM base AS dev
+
+# Install runtime and development dependencies
+RUN uv sync --locked
+
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Dev Containers need to execute their own commands
+ENTRYPOINT []
+
+CMD ["bash"]
