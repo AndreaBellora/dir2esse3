@@ -1,0 +1,12 @@
+# Normalize text files to LF line endings
+* text=auto eol=lf
+
+# Explicitly mark common binary formats
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
