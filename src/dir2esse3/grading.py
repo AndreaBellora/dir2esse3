@@ -77,7 +77,7 @@ def compute_grade_idonid(
 
     grade = float(grade)
 
-    if grade >= 7:
+    if grade >= 6:
         return 'IDO'
 
     return 'NID'

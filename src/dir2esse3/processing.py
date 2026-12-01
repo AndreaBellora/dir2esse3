@@ -1,7 +1,8 @@
+
 import logging
 import shutil
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Literal
 
 import openpyxl
 import pandas as pd
@@ -10,19 +11,76 @@ from dir2esse3.grading import compute_grade_idonid
 
 logger = logging.getLogger(__name__)
 
+DuplicatePolicy = Literal["highest", "latest"]
+
+ITALIAN_MONTHS = {
+    "gennaio": "January",
+    "febbraio": "February",
+    "marzo": "March",
+    "aprile": "April",
+    "maggio": "May",
+    "giugno": "June",
+    "luglio": "July",
+    "agosto": "August",
+    "settembre": "September",
+    "ottobre": "October",
+    "novembre": "November",
+    "dicembre": "December",
+}
+
+
+def _parse_completed_dates(
+    dates: pd.Series,
+    is_italian: bool,
+) -> pd.Series:
+    """Parse Moodle completion dates, including Italian month names."""
+
+    if is_italian:
+        dates = dates.astype("string").str.lower()
+
+        for italian, english in ITALIAN_MONTHS.items():
+            dates = dates.str.replace(
+                italian,
+                english,
+                regex=False,
+            )
+
+    return pd.to_datetime(
+        dates,
+        format="mixed",
+        errors="coerce",
+        dayfirst=True,
+    )
+
 
 def insert_grades(
     moodle_results_file: str | Path,
     esse3_file: str | Path,
     compute_grade_fn: Callable | None = None,
     output_file: str | Path | None = None,
+    duplicate_policy: DuplicatePolicy = "highest",
 ) -> Path:
     """
     Insert grades from a Moodle results file into an Esse3 workbook.
 
     The original Esse3 file is preserved. The output is written to a
     copy whose name ends with '_with_grades'.
+
+    Args:
+        moodle_results_file: Moodle results Excel file.
+        esse3_file: Original Esse3 workbook.
+        compute_grade_fn: Optional custom function to compute grades.
+        output_file: Optional output workbook path.
+        duplicate_policy: How to handle multiple attempts per student:
+            - "highest": Keep the highest grade.
+            - "latest": Keep the grade from the latest attempt.
     """
+
+    if duplicate_policy not in ("highest", "latest"):
+        raise ValueError(
+            f"Invalid duplicate_policy: {duplicate_policy!r}. "
+            "Expected 'highest' or 'latest'."
+        )
 
     moodle_results_file = Path(moodle_results_file)
     esse3_file = Path(esse3_file)
@@ -49,6 +107,7 @@ def insert_grades(
         ]
         id_column = "Codice identificativo"
         last_name_column = "Cognome"
+        completed_column = "Completato"
     else:
         columns_to_drop = [
             "Email address",
@@ -57,6 +116,7 @@ def insert_grades(
         ]
         id_column = "ID number"
         last_name_column = "Last name"
+        completed_column = "Completed"
 
     # Remove question columns and metadata columns.
     question_columns = [
@@ -75,7 +135,7 @@ def insert_grades(
     # Student IDs are matricole.
     moodle_df[id_column] = moodle_df[id_column].astype(int)
 
-    # Use the default grade function, passing the detected language.
+    # Compute grades before resolving duplicate attempts.
     if compute_grade_fn is None:
         compute_grade_fn = lambda row: compute_grade_idonid(
             row,
@@ -87,11 +147,72 @@ def insert_grades(
         axis=1,
     )
 
+    # Resolve multiple attempts per student.
+    if moodle_df[id_column].duplicated().any():
+
+        if duplicate_policy == "highest":
+
+            def grade_sort_key(grade):
+                if grade is None or pd.isna(grade) or grade == "ASS":
+                    return float("-inf")
+
+                try:
+                    return float(grade)
+                except (ValueError, TypeError):
+                    raise ValueError(
+                        f"Cannot compare non-numeric grade: {grade!r}"
+                    )
+
+            moodle_df["_grade_sort"] = moodle_df[
+                "FinalGrade"
+            ].apply(grade_sort_key)
+
+            moodle_df = (
+                moodle_df.sort_values(
+                    "_grade_sort",
+                    ascending=False,
+                    kind="stable",
+                )
+                .drop_duplicates(
+                    subset=[id_column],
+                    keep="first",
+                )
+                .drop(columns="_grade_sort")
+            )
+
+        elif duplicate_policy == "latest":
+
+            if completed_column not in moodle_df.columns:
+                raise ValueError(
+                    f"Missing required date column "
+                    f"{completed_column!r} for duplicate_policy='latest'."
+                )
+
+            moodle_df["_completed_date"] = _parse_completed_dates(
+                moodle_df[completed_column],
+                is_italian=is_italian,
+            )
+
+            # Invalid dates are treated as older than valid dates.
+            moodle_df = (
+                moodle_df.sort_values(
+                    "_completed_date",
+                    ascending=False,
+                    na_position="last",
+                    kind="stable",
+                )
+                .drop_duplicates(
+                    subset=[id_column],
+                    keep="first",
+                )
+                .drop(columns="_completed_date")
+            )
+
     # Open the copied Esse3 workbook.
     workbook = openpyxl.load_workbook(output_file)
     sheet = workbook.active
 
-    # Disable sheet protection, as in the notebook.
+    # Disable sheet protection.
     sheet.protection.sheet = False
 
     expected_columns = ["Matricola", "Cognome", "Esito"]
@@ -135,7 +256,6 @@ def insert_grades(
             column=matricola_column,
         ).value
 
-        # Ignore empty rows or rows without a matricola.
         if matricola_value is None:
             continue
 
@@ -172,7 +292,7 @@ def insert_grades(
                 )
                 continue
 
-                        # Do not overwrite an existing Esito.
+            # Do not overwrite an existing Esito.
             if esito_cell.value not in (None, ""):
                 logger.error(
                     "Esito already populated for matricola %s "
@@ -181,7 +301,7 @@ def insert_grades(
                     esito_cell.value,
                 )
                 continue
-            
+
             if grade is None or grade == "ASS":
                 esito_cell.value = "ASS"
             else:
