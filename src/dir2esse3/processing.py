@@ -153,14 +153,25 @@ def insert_grades(
         if duplicate_policy == "highest":
 
             def grade_sort_key(grade):
-                if grade is None or pd.isna(grade) or grade == "ASS":
+                if grade is None or pd.isna(grade):
                     return float("-inf")
 
+                # IDONID grading
+                if grade == "IDO":
+                    return 1
+
+                if grade == "NID":
+                    return 0
+
+                if grade == "ASS":
+                    return float("-inf")
+
+                # Numeric grading
                 try:
                     return float(grade)
                 except (ValueError, TypeError):
                     raise ValueError(
-                        f"Cannot compare non-numeric grade: {grade!r}"
+                        f"Cannot compare unknown grade: {grade!r}"
                     )
 
             moodle_df["_grade_sort"] = moodle_df[
