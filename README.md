@@ -3,7 +3,7 @@
 ### Installazione
 
 1. Installare Docker Desktop sul proprio dispositivo
-2. Da linea di comando, eseguire `docker pull ghcr.io/andreabellora/dir2esse3:0.2.1`
+2. Da linea di comando, eseguire `docker pull ghcr.io/andreabellora/dir2esse3:0.2.4`
 
 ### Istruzioni per l'uso
 
@@ -14,14 +14,14 @@
     - In MacOS/Linux:
         ```bash
         docker run --rm -v "$(pwd):/data" \
-          ghcr.io/andreabellora/dir2esse3:0.2.3 \
+          ghcr.io/andreabellora/dir2esse3:0.2.4 \
           --moodle "/data/<file_risultato_1>" "/data/<file_risultato_2>" \
           --esse3 "/data/<file_esse3_1>" "/data/<file_esse3_2>"
         ```
     - In PowerShell:
         ```powershell
         docker run --rm -v "${PWD}:/data" `
-          ghcr.io/andreabellora/dir2esse3:0.2.3 `
+          ghcr.io/andreabellora/dir2esse3:0.2.4 `
           --moodle "/data/<file_risultato_1>" "/data/<file_risultato_2>" `
           --esse3 "/data/<file_esse3_1>" "/data/<file_esse3_2>"
         ```
