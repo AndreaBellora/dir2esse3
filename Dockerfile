@@ -8,6 +8,12 @@ WORKDIR /app
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libreoffice-calc \
+    xvfb \
+    fluxbox \
+    x11vnc \
+    novnc \
+    websockify \
+    chromium \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
@@ -28,6 +34,8 @@ FROM base AS runtime
 # Install only runtime dependencies
 RUN uv sync --locked --no-dev
 
+RUN uv run playwright install --with-deps chromium
+
 ENV PATH="/app/.venv/bin:$PATH"
 
 # Run the CLI directly
@@ -41,10 +49,13 @@ FROM base AS dev
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
+    curl \
     && rm -rf /var/lib/apt/lists/*
     
 # Install runtime and development dependencies
 RUN uv sync --locked
+
+RUN uv run playwright install --with-deps chromium
 
 ENV PATH="/app/.venv/bin:$PATH"
 
